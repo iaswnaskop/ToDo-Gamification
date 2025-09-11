@@ -1,0 +1,50 @@
+﻿version: '3.8'
+
+
+services:
+  wep_api:
+    container_name: todo_gamification_api
+    build:
+      context: .
+      dockerfile: back/Dockerfile
+    image: todo_gamification_api
+    ports:
+        - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=todo-list_gamification;Username=postgres;Password=123456789
+        
+    networks:
+      - todo-network
+    restart: unless-stopped
+
+  db:
+    container_name: todo_gamification_db
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=123456789
+      - POSTGRES_DB=todo-list_gamification
+    ports:
+      - "5431:5431"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - todo-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    
+networks:
+    todo-network:
+        driver: bridge
+    
