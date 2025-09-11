@@ -28,7 +28,7 @@ public class StatsServices(DataContext context, IConfiguration _configuration) :
             Date = tasks.Date,
             AchievementBonusId = tasks.AchievementBonusId,
             BonusAchievements = tasks.BonusAchievements,
-            MultiStreaksAchievements = tasks.MultiStreaksAchievements
+            MultiStreaksAchievements = tasks.MultiStreaksAchievements.Where(x=> x.IsActive).ToList().Count() > 0 ? tasks.MultiStreaksAchievements : null
             
 
         };
@@ -67,7 +67,7 @@ public class StatsServices(DataContext context, IConfiguration _configuration) :
 
             if (countTasks != 0)
             {
-            
+
                 if (achievements.CompletedTasks < countTasks)
                 {
                     var newCompletedTasks = countTasks - achievements.CompletedTasks;
@@ -76,23 +76,55 @@ public class StatsServices(DataContext context, IConfiguration _configuration) :
                     achievements.TotalPoints = achievements.CompletedTasks * 10;
                     switch (achievements.CompletedTasks)
                     {
-                        case (>= 1 and <10):
+                        case (>= 1 and < 10):
                             achievements.AchievementBonusId = 1;
                             break;
                         case >= 10 and < 50:
                             achievements.AchievementBonusId = 2;
                             break;
-                        case >=50:
+                        case >= 50:
                             achievements.AchievementBonusId = 3;
                             break;
                     }
-                    
-                    var completedDates = tasks.Select(d => d.UpdatedAt).OrderBy(d=>d).ToList();
-                    //var sortedCompletedDates = completedDates.Distinct().ToList();
+
+
+
+                }
+
+                DateTime today = DateTime.UtcNow.Date;
+
+
+                var completedDates = tasks.Select(d => d.UpdatedAt).OrderBy(d => d).ToList();
+
+                bool has3SameDay = false;
+                var count = 0;
+                for (int i = 0; completedDates.Count > i; i++)
+                {
+                    count = 1;
+                    for (int j = i + 1; completedDates.Count > j; j++)
+                    {
+                        if (completedDates[i].Date == completedDates[j].Date)
+                        {
+                            count++;
+
+                        }
+                    }
+
+                    if (count >= 3)
+                    {
+                        has3SameDay = true;
+                        break;
+                    }
+                }
+
+                var earnedStreaks = new List<int>();
+
+                if (completedDates.Count != 0 && (completedDates.Last().Date == today ||
+                                                  completedDates.Last().Date == today.AddDays(-1)))
+                {
                     maxStreak = 1;
                     var currentStreak = 1;
-                    var maxInSameDayStreak = 1;
-                    var inSameDayStreak = 1;
+
 
                     for (int i = 1; i < completedDates.Count; i++)
                     {
@@ -103,12 +135,45 @@ public class StatsServices(DataContext context, IConfiguration _configuration) :
                         {
                             currentStreak++;
                         }
-                        else if(currentDate != previousDate)
+                        else if (currentDate != previousDate)
                         {
                             maxStreak = Math.Max(maxStreak, currentStreak);
-                            
+
                             currentStreak = 1;
                         }
+
+                    }
+
+                    maxStreak = Math.Max(maxStreak, currentStreak);
+
+                    if (maxStreak > 2)
+                    {
+                        achievements.TotalPoints += maxStreak * 5;
+                    }
+
+                    switch (maxStreak)
+                    {
+                        case (>= 2 and < 7):
+                            earnedStreaks.Add(1);
+                            break;
+                        case >= 7:
+                            earnedStreaks.Add(2);
+                            break;
+                    }
+                }
+
+
+                if (has3SameDay)
+                {
+                    var maxInSameDayStreak = 1;
+                    var inSameDayStreak = 1;
+
+                    for (int i = 1; i < completedDates.Count; i++)
+                    {
+                        DateTime currentDate = completedDates[i].Date;
+                        DateTime previousDate = completedDates[i - 1].Date;
+
+
 
                         if (currentDate == previousDate)
                         {
@@ -121,55 +186,55 @@ public class StatsServices(DataContext context, IConfiguration _configuration) :
                         }
 
                     }
+
                     maxInSameDayStreak = Math.Max(maxInSameDayStreak, inSameDayStreak);
-                    maxStreak = Math.Max(maxStreak, currentStreak);
-
-                    if (maxStreak > 2)
-                    {
-                        achievements.TotalPoints += maxStreak * 5;
-                    }
-
                     if (maxInSameDayStreak >= 3)
                     {
                         achievements.TotalPoints += maxInSameDayStreak * 1.5;
-                    }
-
-                    var earnedStreaks = new List<int>();
-
-                    switch (maxStreak)
-                    {
-                        case (>=2 and <7):
-                            earnedStreaks.Add(1);
-                            break;
-                        case >=7:
-                            earnedStreaks.Add(2);
-                            break;
                     }
 
                     if (maxInSameDayStreak >= 3)
                     {
                         earnedStreaks.Add(3);
                     }
+                }
 
-                    var existingStreaks = achievements.MultiStreaksAchievements.Select(s => s.StreakAchievementsId)
-                        .ToHashSet();
+                if (earnedStreaks.Count > 0)
+                {
+                    var existingStreaks = achievements.MultiStreaksAchievements
+                        .ToDictionary(msa => msa.StreakAchievementsId);
 
-                    foreach (var streak in earnedStreaks)
+                    foreach (var streak in achievements.MultiStreaksAchievements)
+                        streak.IsActive = false;
+
+                    foreach (var streakId in earnedStreaks)
                     {
-                        if (!existingStreaks.Contains(streak))
+                        if (existingStreaks.ContainsKey(streakId))
+                        {
+                            existingStreaks[streakId].IsActive = true;
+                        }
+                        else
                         {
                             var newStreakAchievement = new MultiStreaksAchievements
                             {
-                                StreakAchievementsId = streak
+                                StreakAchievementsId = streakId,
+                                IsActive = true
                             };
                             achievements.MultiStreaksAchievements.Add(newStreakAchievement);
                         }
                     }
-
                 }
-                
-                
+                else
+                {
+                    foreach (var streak in achievements.MultiStreaksAchievements)
+                        streak.IsActive = false;
+                }
+
+
+
+
             }
+
             await context.SaveChangesAsync();
             
             return maxStreak;

@@ -43,8 +43,10 @@ public class StatsController : ControllerBase
                 Id = userTasks.BonusAchievements.Id,
                 Title = userTasks.BonusAchievements.Title,
             },
-            MultiStreaksAchievements = userTasks.MultiStreaksAchievements.Select(msa => new MultiStreaksAchievementsModel
+            MultiStreaksAchievements = userTasks.MultiStreaksAchievements != null && userTasks.MultiStreaksAchievements.Any()
+                ? userTasks.MultiStreaksAchievements.Select(msa => new MultiStreaksAchievementsModel
             {
+                IsActive = msa.IsActive,
                 
                 StreakAchievements = new List<StreakAchievementsModel>{
                     new StreakAchievementsModel
@@ -56,7 +58,8 @@ public class StatsController : ControllerBase
                 
             }
                 
-            }).ToList()
+            }).ToList(): null
+                
           
             
         };
@@ -67,12 +70,11 @@ public class StatsController : ControllerBase
     [HttpGet("call-api-tasks")]
     public async Task<IActionResult> CallApiTasks()
     {
-        //var token = "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjM1MzhiNjIzLTBhY2UtNGRhOC1hMTU5LTdhYWVjNzJkZGNlMCIsImV4cCI6MTc1NzQwOTExNCwiaXNzIjoiTXlMb2dpblBhZ2UiLCJhdWQiOiJBdWRpZW5jZSJ9.r7dT2tnl3EoGnwRCT6IQ1t1UTjPNw33e8L6qnrlVO-0wgq8VzD6ZRhBKEVWPQVUg5L5cvTGmm2hQB3hMzjqaYg";
 
         var token = Request.Headers["Authorization"].ToString().Replace("Bearer ", "");
         using (var userClient = new HttpClient())
         {
-            string url = "http://localhost:9090/api/getUserByToken";
+            string url = "http://localhost:5098/api/getUserByToken";
             
             var request = new HttpRequestMessage(HttpMethod.Get, url);
             

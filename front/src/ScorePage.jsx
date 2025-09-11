@@ -92,9 +92,10 @@ useEffect(() => {
             setBonusTitle(data.achievementsBouns?.title || "");
 
             console.log("Here:", data.achievementsBouns?.title || "");
-            const titles = data.multiStreaksAchievements?.flatMap(x=>x.streakAchievements.map(sa=>sa.title)) || [];
-            setStreakTitle(titles.join(", "));
+            const titles = data.multiStreaksAchievements?.filter(x=>x.isActive == true).flatMap(x=>x.streakAchievements.map(sa=>sa.title)) || [];
 
+            console.log(titles);
+            setStreakTitle(titles.join(", "));
             
 
         }
@@ -120,7 +121,7 @@ const handleLogout = () => {
             </div>
                 <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">Complited Tasks: {completedTasks} & Points: {totalPoints}</h2>
                 <h2 className="text-2xl font-bold text-center text-gray-800 mb-6"> Streaks Title: {streakTitle}</h2>
-                <h2 className="text-2xl font-bold text-center text-gray-800 mb-6"> Bonus Title: {bonusTitle}</h2>
+                <h2 className="text-2xl font-bold text-center text-gray-800 mb-6"> Bonus Title: {bonusTitle ?? "No Bonus Achievement"}</h2>
 
                 <div className="mt-8">
                     <h3 className="text-xl font-semibold text-gray-700 mb-2">

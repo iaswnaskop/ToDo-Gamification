@@ -22,6 +22,7 @@ public class BonusAchievements
 
 public class MultiStreaksAchievementsModel
 {
+    public bool IsActive { get; set; }
     public List<StreakAchievementsModel>? StreakAchievements { get; set; }
 }
 

@@ -116,6 +116,9 @@ namespace back.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("achievement_id");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("StreakAchievementsId")
                         .HasColumnType("integer")
                         .HasColumnName("streak_achievement_id");
